@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ネット予約切り返し道場</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f3f4f6;
+      color: #111827;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 18px 18px 20px;
+      box-shadow: 0 18px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e5e7eb;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #111827;
+    }
+    .title-emoji {
+      font-size: 20px;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: #6b7280;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: #f3f4f6;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid #e5e7eb;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f97316, #fbbf24);
+      transition: width 0.25s ease;
+    }
+
+    .card {
+      background: #f9fafb;
+      border-radius: 14px;
+      padding: 12px 12px 14px;
+      border: 1px solid #e5e7eb;
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.03);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .card-glow { display: none; }
+
+    .section-label {
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+    .section-label span.icon {
+      font-size: 12px;
+    }
+
+    .neck-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      border: 1px solid #e5e7eb;
+      margin-bottom: 8px;
+      color: #111827;
+    }
+    .neck-box::before {
+      content: "問題：導入ネック";
+      display: inline-block;
+      font-size: 10px;
+      margin-bottom: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #f97316;
+      border: 1px solid #ea580c;
+      color: #f9fafb;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 4px;
+      margin-bottom: 4px;
+    }
+
+    .choice-wrap {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .choice-btn {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #111827;
+      padding: 8px 10px;
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      position: relative;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+    }
+    .choice-btn span.label {
+      font-weight: 600;
+      font-size: 12px;
+      min-width: 20px;
+      padding-top: 1px;
+      color: #f97316;
+    }
+    .choice-btn span.text {
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .choice-btn:hover:not(.disabled) {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
+      transform: translateY(-1px);
+    }
+    .choice-btn.correct {
+      border-color: #16a34a;
+      background: #ecfdf3;
+      box-shadow: 0 0 0 1px rgba(22, 163, 74, 0.2);
+    }
+    .choice-btn.wrong.selected {
+      border-color: #f97373;
+      background: #fef2f2;
+      box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.2);
+    }
+    .choice-btn.disabled {
+      opacity: 0.96;
+      cursor: default;
+    }
+
+    .explain {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      font-size: 12px;
+      display: none;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .explain-title {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #111827;
+    }
+    .explain-block {
+      margin-top: 6px;
+    }
+    .explain-label {
+      font-size: 11px;
+      color: #6b7280;
+      margin-bottom: 2px;
+    }
+    .explain-text {
+      white-space: pre-wrap;
+      line-height: 1.5;
+      font-size: 11px;
+      color: #111827;
+    }
+
+    .btn-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .primary-btn,
+    .ghost-btn {
+      border-radius: 999px;
+      border: none;
+      padding: 8px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease;
+    }
+    .primary-btn {
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      color: #f9fafb;
+      border: 1px solid #ea580c;
+      box-shadow: 0 8px 16px rgba(249, 115, 22, 0.25);
+    }
+    .primary-btn:hover {
+      box-shadow: 0 10px 20px rgba(249, 115, 22, 0.3);
+      transform: translateY(-1px);
+    }
+    .ghost-btn {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      color: #374151;
+    }
+    .ghost-btn:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.03);
+      transform: translateY(-1px);
+    }
+    .primary-btn:active,
+    .ghost-btn:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .result {
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 4px;
+    }
+    .result-score {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: #111827;
+    }
+    .result-comment {
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 6px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .mode-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #111827;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 360px) {
+      .app {
+        padding: 14px 10px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="title-wrap">
+        <div class="title">
+          <span class="title-emoji">🥢</span>
+          ネット予約切り返し道場
+        </div>
+        <div class="subtitle">導入ネックを瞬時に返すための実戦トレーニング</div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- モード選択 -->
+    <div class="card" id="modeCard">
+      <div class="card-glow"></div>
+      <div class="section-label">
+        <span class="icon">📂</span>
+        <span>モードを選択してください</span>
+      </div>
+      <div class="mode-btns">
+        <button class="primary-btn" id="modeTestBtn">▶ テスト</button>
+        <button class="ghost-btn" id="modeAnswerBtn">📚 回答集</button>
+      </div>
+    </div>
+
+    <!-- テスト -->
+    <div id="quizContainer" class="hidden">
+      <div class="card" id="questionCard">
+        <div class="card-glow"></div>
+
+        <div class="section-label">
+          <span class="icon">📌</span>
+          <span>店舗のネット予約導入ネック</span>
+        </div>
+        <div class="neck-box" id="neckText"></div>
+
+        <div class="hint">
+          まずは心の中で「自分ならこう返すな」を考えてから、3つの候補の中から一番近いトークを選んでください。
+        </div>
+
+        <div class="choice-wrap" id="choiceWrap"></div>
+
+        <div class="explain" id="explainBox">
+          <div class="explain-title" id="judgeText"></div>
+
+          <div class="explain-block">
+            <div class="explain-label">■ 導入ネック（店長の一言）</div>
+            <div class="explain-text" id="explainNeck"></div>
+          </div>
+
+          <div class="explain-block">
+            <div class="explain-label">■ 切り返しポイント</div>
+            <div class="explain-text" id="explainPoints"></div>
+          </div>
+
+          <div class="explain-block">
+            <div class="explain-label">■ 回答（ゲーム用・要約トーク）</div>
+            <div class="explain-text" id="explainScript"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result hidden" id="resultBlock">
+        <div class="result-score" id="finalScoreText"></div>
+        <div class="result-comment" id="finalComment"></div>
+      </div>
+
+      <div class="btn-row" id="buttonRow">
+        <button class="primary-btn" id="startBtn">
+          ▶ テスト開始（15問）
+        </button>
+        <button class="ghost-btn" id="backFromTestBtn">
+          ⬅ モード選択に戻る
+        </button>
+      </div>
+    </div>
+
+    <!-- 回答集 -->
+    <div id="answerContainer" class="hidden">
+      <div class="card">
+        <div class="card-glow"></div>
+        <div class="section-label">
+          <span class="icon">📚</span>
+          <span>回答集（全15パターン）</span>
+        </div>
+
+        <select id="answerSelect" class="select"></select>
+
+        <div class="explain-block">
+          <div class="explain-label">■ 導入ネック</div>
+          <div class="explain-text" id="ansNeck"></div>
+        </div>
+
+        <div class="explain-block">
+          <div class="explain-label">■ 切り返しポイント</div>
+          <div class="explain-text" id="ansPoints"></div>
+        </div>
+
+        <div class="explain-block">
+          <div class="explain-label">■ 回答（ゲーム用・要約トーク）</div>
+          <div class="explain-text" id="ansScriptShort"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="ghost-btn" id="backFromAnswerBtn">
+          ⬅ モード選択に戻る
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const patterns = [
+      {
+        title: "導入するのは面倒だし、電話予約で十分",
+        neck: "導入するのは面倒だし、電話予約で十分。",
+        points: `・食べログ総予約の約6割がネット予約
+・ネット予約に対応していないと、予約を取りこぼしている可能性がある`,
+        scriptShort: `そうですよね、導入は手間ですし、電話で十分というお気持ちもよく分かります。
+ただ実は、食べログ全体の予約のうち、今は約6割がネット予約になっています。
+ネット予約対応がお店選びの条件になっているユーザーも多いので、電話だけだと知らないうちに予約を取りこぼしてしまっている可能性があります。
+ネット予約も入口として用意しておくことで、集客の取りこぼしを防ぎやすくなります。`,
+        wrong1: `おっしゃる通り、電話予約で十分というお店さんも多いので、まずは今のまま様子を見ていただいて、繁忙期だけネット予約を一時的に開けるという形でも大丈夫です。
+無理に今すぐネット予約を使う必要はありませんので、気が向いたタイミングで検討いただければと思います。`,
+        wrong2: `導入はたしかに面倒ですので、まずはページの写真やメニューだけ整えておいて、ネット予約の設定自体は今回スキップしてしまうのも一つだと思います。
+電話番号だけしっかり目立つように出しておけば、予約の取りこぼしはそこまで大きくならないケースもあります。`
+      },
+      {
+        title: "ネット予約の初期設定を自分でやる自信がない",
+        neck: "ネット予約の初期設定を自分でやる自信がない。",
+        points: `・ネット予約開始の設定を伴走支援
+・日程は申し込み時に決定可能
+・集客体制を整えるための支援`,
+        scriptShort: `たしかに最初の設定って不安になりますよね。
+そこは我々の初期設定サポートで、日程を決めて、画面を一緒に見ながら伴走で設定していきます。
+お申し込み時にサポート日程も決められるので予定も立てやすいですし、「集客できる状態」までしっかりこちらでお手伝いします。`,
+        wrong1: `設定は少し複雑ではあるのですが、マニュアルをお渡ししますので、お時間のあるときに営業時間外で少しずつ触って慣れていただければと思います。
+もし分からないところがあれば、その都度お問い合わせフォームからご連絡いただく形でも対応は可能です。`,
+        wrong2: `初期設定については、一度最初だけ我々側ですべて代行してしまうので、その後の運用方法は実際に動いている画面を見ながら覚えていただければ大丈夫です。
+細かい部分は後から調整していく形でも問題ありません。`
+      },
+      {
+        title: "ネット予約を管理する方法が分からない",
+        neck: "ネット予約を管理する方法が分からない。",
+        points: `・基本業務は予約状況の確認と在庫の調整
+・予約通知は電話やファックスで対応
+・「食べログノート」アプリでプッシュ通知
+・初めてでも安心して運用可能`,
+        scriptShort: `ネット予約の管理って難しそうに聞こえるんですが、実はやっていただくのは「予約状況の確認」と「在庫の調整」の二つが中心です。
+予約が入ったときは電話やFAXでも通知が届きますし、スマホに「食べログノート」アプリを入れておけば、当日予約や変更はプッシュ通知でも届きます。
+操作の電話サポートもありますので、初めての店舗様でも問題なく運用できているケースがほとんどです。`,
+        wrong1: `管理については、基本的には毎日ネット予約の画面を開いていただいて、一覧をスクロールしながらキャンセルなどがないか確認していただく形になります。
+慣れてきたら在庫調整なども触っていただければ大丈夫です。`,
+        wrong2: `もし管理がご不安であれば、しばらくはネット予約を少人数のコースだけで受付していただいて、慣れてから席を増やしていくやり方でも良いと思います。
+最初はあまり触らず、電話予約をメインにしながら少しずつネット予約側も見ていくイメージですね。`
+      },
+      {
+        title: "ネット予約を管理する人手が足りない・時間がない",
+        neck: "ネット予約を管理する人手が足りない・時間がない。",
+        points: `・ネット予約は人手不足の解消に役立つ
+・「食べログノート」で電話予約とWI来店を管理すれば、食べログの在庫調整も不要
+・プッシュ通知で当日予約の見落としを防止`,
+        scriptShort: `人手不足の中でさらに業務を増やすのは心配になりますよね。
+ただネット予約は、仕込み中や手が離せない時間帯でも自動で予約を受けてくれるので、人手不足のお店ほど相性がいい機能なんです。
+さらに「食べログノート」を台帳として使っていただくと、電話予約やウォークインを登録するだけで在庫が自動調整されるので、在庫いじりの手間も減らせます。
+当日予約はアプリのプッシュ通知でお知らせされるので、見落としも防ぎやすくなります。`,
+        wrong1: `人手が足りない状況で新しいことを増やすのは大変ですので、ネット予約は昼のアイドルタイムだけに限定して受けるようにして、夜の時間帯はすべて電話予約だけにしてしまうのも一つです。
+そうすることで、管理する時間帯を絞ることができます。`,
+        wrong2: `もし管理が難しければ、ネット予約を一旦リクエスト予約のみにして、承認作業ができるときだけまとめて確認する形でも運用は可能です。
+すぐに即予約にせず、落ち着いてから検討いただいても大丈夫です。`
+      },
+      {
+        title: "他社ネット予約あり（台帳：○ / SC：×）で大変",
+        neck: "既に他社のネット予約を導入していて大変（台帳：○ SC：×）。",
+        points: `・初期設定サポートで今ご利用中の台帳に合わせて、最適なネット予約運用の方法をお伝え
+・今の台帳がサイトコントローラーに対応していない場合、食べログノートもレスラクに対応し、管理工数ネック解消
+・ネット予約の契約で食べログノートが使え、レスラクも月額1万円で提供`,
+        scriptShort: `すでに他社のネット予約で台帳運用されていると、これ以上複雑にしたくないお気持ちもよく分かります。
+食べログでは初期設定サポートの中で、いまお使いの台帳に合わせた最適な運用方法をご提案します。
+もしそれでも管理工数がネックであれば、サイトコントローラー「レスラク」と連携できる「食べログノート」への切り替えもセットでご相談可能です。
+食べログネット予約をご契約いただくと「食べログノート」は追加料金なし、レスラクも月1万円でご利用いただけます。`,
+        wrong1: `今の台帳運用はそのまま残しておいて、食べログ側は別で簡易的なネット予約だけ先に開けておくというやり方もあります。
+完全な一元管理は難しくなりますが、まずは食べログ経由の予約だけ個別にチェックしていただく形でも始められます。`,
+        wrong2: `他社のネット予約が既にある場合は、食べログ側はページ閲覧と電話予約用の導線に絞ってお使いいただき、ネット予約は今のまま一本で運用いただくという選択肢もあります。
+その場合は、食べログのネット予約は無理に導入しない形になります。`
+      },
+      {
+        title: "他社ネット予約あり（台帳：○ / SC：○）で大変",
+        neck: "既に他社のネット予約を導入していて大変（台帳：○ SC：○）。",
+        points: `・食べログはEbica、Resty、RESZAIKOと公式連携
+・これにより、食べログネット予約も問題なく活用可能
+・公式連携により、スムーズな運用が期待できる
+・その他のサイトコントローラー／台帳の組み合わせは別途案内`,
+        scriptShort: `すでにサイトコントローラーで他社グルメサイトと連携されている場合は、その流れを壊したくないですよね。
+食べログは Ebica・Resty・RESZAIKO と公式連携していますので、今お使いの仕組みの中に食べログを組み込むことができます。
+初期設定サポートで連携設定まで一緒に行いますし、その他の組み合わせの場合でも、最適な連携方法をご案内します。`,
+        wrong1: `他社のサイトコントローラーをお使いの場合は、食べログだけ別枠で管理していただく形にはなりますが、ネット予約自体は問題なくご利用いただけます。
+多少二重管理にはなりますが、その分予約の取りこぼしは減らせると思います。`,
+        wrong2: `もし既に他社でしっかり連携されているようであれば、食べログはネット予約を使わず、ページの露出だけ強化してお問い合わせや電話予約の増加を狙う方法もあります。
+ネット予約機能は後から追加で検討いただく形でも大丈夫です。`
+      },
+      {
+        title: "他社ネット予約あり（台帳：× / SC：×）で大変",
+        neck: "既に他社のネット予約を導入していて大変（台帳：× SC：×）。",
+        points: `・食べログノートアプリで予約管理ができ、当日予約のプッシュ通知も
+・他社グルメサイトの予約通知メールを自動で取り込み、電話予約とWI来店の登録だけで食べログの在庫が自動更新
+・ただし、他社グルメサイトに掲出している席に食べログからの予約が入った場合、手動調整が必要
+・月額1万円「レスラク」の契約で、手動在庫調整作業も自動化`,
+        scriptShort: `いまは紙や簡易的な台帳で、グルメサイトごとに在庫を閉じたり開けたり…かなりご負担が大きい状況かと思います。
+その場合は、スマホアプリの「食べログノート」を予約台帳として使っていただくのがおすすめです。
+他社グルメサイトの予約通知メールも自動で取り込めるので、電話予約とウォークインを登録するだけで、食べログ側の在庫は自動で更新されます。
+さらに「レスラク（月1万円）」まで導入いただくと、他社グルメサイト側の在庫調整も自動化できるので、在庫操作の手間をほぼゼロに近づけられます。`,
+        wrong1: `今まで通り紙の台帳で管理していただきつつ、食べログのネット予約分だけは、毎日決まった時間にまとめて確認して書き写していただくやり方もあります。
+少し作業は増えますが、現在の運用を大きく変えずに済みます。`,
+        wrong2: `もし在庫管理を増やしたくない場合は、食べログのネット予約は人数をかなり絞って受付するようにして、メインは引き続き他社グルメサイトで受けていただく形でも大丈夫です。
+その場合、食べログはサブ的な窓口になります。`
+      },
+      {
+        title: "他媒体の集客で十分",
+        neck: "他媒体の集客で十分。",
+        points: `・食べログのユーザー層は幅広く、比較的所得が高めで外食を積極的にするユーザーが多い
+・幅広いユーザー層に情報発信しながら予約を取ることで、新規顧客にリーチできる可能性がある
+・ネット予約は固定費がかからず、従量料金だけで利用可能なので、気軽に始められる`,
+        scriptShort: `すでに他媒体で集客できていると、「これ以上増やさなくても」と感じられますよね。
+一方で、食べログは比較的外食頻度や所得が高い層も多く、今まで届いていなかった新規のお客様にリーチしやすい媒体です。
+ネット予約だけなら固定費はかからず、入った予約分の手数料だけで始められるので、リスクを抑えながら新しい層の集客チャネルを増やすことができます。`,
+        wrong1: `他媒体でしっかり集客できているのであれば、食べログ側はとりあえず無料ページだけ置いておいて、口コミが集まるのを待つ形でも良いかと思います。
+ネット予約は無理に入れなくても、電話番号さえ載っていれば一定の集客は見込めます。`,
+        wrong2: `今の媒体で足りているのであれば、食べログのネット予約は将来的な選択肢としてページだけ先に作っておき、受け皿としてだけ用意しておくのも一つです。
+実際にネット予約をONにするのは、もし今の媒体で伸び悩んだときでも問題ありません。`
+      },
+      {
+        title: "店舗ウェブサイト・SNSで十分",
+        neck: "店舗ウェブサイト・SNSで充分。",
+        points: `・グルメサイトとSNSは特性が異なり、新規顧客とリピーターのターゲットに応じて使い分けが重要
+・インスタの運用にはコツが必要で、手っ取り早さでは「グルメサイト」が有利
+・食べログノートの予約フォームリンクをSNSに貼ればSNSからの予約も一括管理可能で、手数料も不要
+・新規顧客はグルメサイト「食べログ」から、リピーターはSNSから獲得することで、売上UPに貢献`,
+        scriptShort: `最近はSNSを頑張っていらっしゃるお店も多いので、「SNSで十分」という感覚もよく分かります。
+ただ、新規のお店探しはグルメサイト、ファンになった後の情報はSNS、といった形で、役割を分けて使われるケースが多いです。
+食べログノートの「予約フォームリンク」をインスタのプロフィールやストーリーズに貼っていただくと、SNS経由の予約も同じ台帳で一括管理できますし、その分は手数料もかかりません。
+新規は食べログ、リピーターはSNSという役割分担にすることで、全体の売上を取りこぼしなく伸ばしていきやすくなります。`,
+        wrong1: `SNSで十分集客できているのであれば、食べログ側は営業時間や住所などの基本情報だけ載せておいて、ネット予約や細かい情報はSNSに誘導する形でも良いと思います。
+その場合、食べログは補助的な役割にとどめるイメージです。`,
+        wrong2: `ホームページやSNSがすでにしっかりしているようでしたら、食べログは「公式サイトはこちら」というリンクだけを載せて、詳しい情報は全てそちらで見ていただく運用も可能です。
+ネット予約はホームページ側に一本化してしまう形ですね。`
+      },
+      {
+        title: "管理する端末（iPad、PC）がない",
+        neck: "管理する端末（iPad、PC）がない。",
+        points: `・食べログノートのスマホアプリがあれば、PCやiPadがなくても予約管理が可能
+・いつでも手元で予約台帳を確認でき、スマホだけで運用している店舗も多い
+・当日の新規予約や予約変更はプッシュ通知でお知らせ、電話やファックスの通知も対応
+・初めての店舗でも問題なく始めている`,
+        scriptShort: `PCやタブレットをご用意いただく必要はなく、スマホさえあれば運用できます。
+「食べログノート」アプリを入れていただくと、予約台帳を常に手元で確認できますし、当日の予約や変更はプッシュ通知でお知らせが届きます。
+実際に、スマホだけでネット予約を運用されている店舗様も多くいらっしゃいます。`,
+        wrong1: `もし端末が難しければ、紙の台帳をメインにしながら、ネット予約が入ったら毎回こちらから確認の電話を入れるような運用でも一応は可能です。
+その場合、ネット予約画面はバックヤードのPCからたまに確認していただくイメージになります。`,
+        wrong2: `iPadやPCがない状況ですと、一度どこかでPCをお借りいただいて店舗情報や在庫を設定していただく必要は出てきてしまいます。
+その後は電話での通知を頼りに紙に書き起こす、という形でも運用自体はできます。`
+      },
+      {
+        title: "ネット予約の従量料金が高い",
+        neck: "ネット予約の従量料金が高い。",
+        points: `・食べログユーザーは比較的年収層が高く、ページの打ち出し方次第で客単価UPを狙える
+・食べログノートの予約フォーム機能で手数料無料にも
+・LINEやInstagramに予約フォームリンクを貼り、手数料0円の予約を増やし、全体の手数料を下げていける
+・LINEを導入しているなら、リッチメニューに予約フォームリンクを貼るのがオススメ`,
+        scriptShort: `手数料がもったいない、という感覚も本当によく分かります。
+ただ、食べログは比較的客単価の高いお客様も多く、ページの打ち出し方次第で単価アップを狙える媒体です。
+さらに「食べログノートの予約フォームリンク」をLINEやインスタに貼っていただくと、その経由の予約は手数料0円で受けられます。
+リピーターはLINE経由で手数料0円、新規は食べログ経由で獲得、という設計にすることで、全体の手数料率を抑えながら売上アップを目指せます。`,
+        wrong1: `手数料が気になる場合は、ネット予約を受ける席数を少し絞っていただいて、基本的には電話予約をメインにするという形もあります。
+そうすると、ネット経由の件数自体が減るので、手数料もある程度抑えることができます。`,
+        wrong2: `どうしても従量料金が気になるようであれば、ネット予約はコース利用のお客様限定にして単価を高めに設定しておくことで、手数料を料金にある程度乗せてしまう対応も可能です。
+その分、単品利用のお客様は電話予約に誘導するやり方になります。`
+      },
+      {
+        title: "常連客の枠を確保したい",
+        neck: "常連客の枠を確保したい。",
+        points: `・食べログのネット予約は全席を受付可能にしておくことで、予約の最大化が可能
+・常連客やウォークインの方のために席を開けておくことも簡単にできる
+・食べログノートの「ネット予約ブロック」機能で、特定の席や時間を指定してネット予約を停止可能
+・スマホアプリで柔軟に設定でき、常連さんのための席を常にブロックしたり、必要に応じてすぐに設定変更が可能`,
+        scriptShort: `常連さんの席がネット予約で埋まってしまうのは絶対に避けたいですよね。
+食べログノートには「ネット予約ブロック」という機能があり、曜日・時間帯や席を指定して、ネット予約を止めておくことができます。
+例えば「月〜木の19時以降はこの2席だけ常連さん用でブロック」といった設定もスマホから簡単にできます。
+常連さんの席は守りつつ、それ以外の席でネット予約を最大化する、という運用が可能です。`,
+        wrong1: `常連さんを優先される場合は、ネット予約は2名様までに限定して、それ以上の人数はすべて電話予約にしていただくやり方もあります。
+そうすると、大人数で席が埋まってしまうリスクは減らせます。`,
+        wrong2: `もし席を残したい場合は、ネット予約自体を週末は全て止めてしまって、平日のみ受け付けるようにするという方法もあります。
+常連さんが多い曜日だけネット予約をオフにしていただくイメージです。`
+      },
+      {
+        title: "リクエスト予約でないとやりたくない",
+        neck: "リクエスト予約でないとやりたくない。",
+        points: `・ネット予約の3割以上が来店当日〜前日に予約されており、リクエスト予約では取りこぼしが発生しやすい
+・食べログノートを使うことで、店舗に無理を強いることなく、予約受付の最大化と業務効率化が可能
+・電話予約や予約なし来店も記録でき、即予約も可能
+・スマホへのプッシュ通知で当日予約や予約変更にも気づきやすく、予約最大化に貢献`,
+        scriptShort: `リクエスト予約の方が、お店側のコントロールが効いて安心ですよね。
+一方で、ネット予約の3割以上は来店前日〜当日に入っていて、リクエスト予約だと締め切りが早く、その層を取りこぼしやすいのも事実です。
+紙台帳を「食べログノート」に置き換えていただくと、電話予約や予約なし来店も含めて一括で管理できるので、無理なく即予約に切り替えやすくなります。
+当日予約や変更はプッシュ通知で気づける設計なので、予約を増やしつつ運用面の不安も抑えられます。`,
+        wrong1: `リクエスト予約がお好みであれば、そのままリクエスト予約をお使いいただいて、ネット予約の締め切り時間だけ少し伸ばして様子を見るという形もあります。
+それで問題なければ、将来的に即予約も検討いただくイメージですね。`,
+        wrong2: `もし即予約に抵抗が強いようであれば、ネット予約は席数をかなり少なめに設定しておき、残りは引き続き電話とリクエスト予約で受ける方法もあります。
+完全に切り替えず、併用で運用する形です。`
+      },
+      {
+        title: "無断キャンセルや直前キャンセルが多そう",
+        neck: "無断キャンセルや直前キャンセルが多そう。",
+        points: `・無断・直前キャンセルは業界全体の課題で、電話でもネットでも発生
+・食べログはネット予約でしかできない対策を多数実施
+・キャンセルポリシーの設定も効果的
+・「Payn for 食べログノート」により、キャンセル料の請求・回収を自動化可能`,
+        scriptShort: `無断キャンセルや直前キャンセルは、本当にダメージが大きいですよね。
+これは電話でもネットでも起きている“業界全体の課題”ですが、ネット予約だからこそできる対策も用意しています。
+例えば、同じ日時の重複予約を防いだり、来店前にリマインドを自動送信したり、キャンセルポリシーを事前に表示したりといった仕組みです。
+さらに「Payn for 食べログノート」を使うと、キャンセル料の請求〜回収をオンラインで自動化できるので、泣き寝入りを減らしやすくなります。`,
+        wrong1: `無断キャンセルがご心配でしたら、ネット予約はコース予約のみ受付にして、当日の予約は全て電話予約にしていただくのも一つです。
+そうすることで、ドタキャンのリスクはある程度抑えられます。`,
+        wrong2: `キャンセルが多いようであれば、ネット予約の締め切りを2〜3日前に早めてしまって、直前の予約は受けないようにする方法もあります。
+その分、当日は電話でのみ受け付ける形です。`
+      },
+      {
+        title: "かつて導入したが効果が出なかった",
+        neck: "かつて導入したが効果が出なかった。",
+        points: `・ネット予約は右肩上がりで成長し、総予約に占める割合は約6割に到達
+・ネット予約の35%は来店当日〜前日にされており、来店直前までの予約受付が効果を出す重要なポイント
+・食べログノートで予約受付最大化と業務効率化を実現
+・店舗様に無理なく予約最大化による集客アップを目指していただきたいため、食べログノートと一緒に提案`,
+        scriptShort: `以前導入いただいたのに効果が出なかった、というご経験があると不安になりますよね。
+当時と比べると、今はネット予約の比率自体が大きく伸びていて、食べログ全体でも予約の約6割がネット経由になっています。
+また、ネット予約の約3〜4割は来店前日〜当日に入るため、締め切りが早い設定だとどうしても取りこぼしが出てしまいます。
+紙台帳を「食べログノート」に置き換えて、来店直前まで無理のない範囲で席を開ける運用にしていくことで、以前とは違う結果を出しやすくなります。`,
+        wrong1: `以前あまり効果が出なかったとのことでしたら、今回はネット予約ではなく、ページの写真やメニューだけ整えておいて、露出だけ増やす形に留めるのも一つです。
+ネット予約は様子を見てからでも遅くはありません。`,
+        wrong2: `過去に効果が薄かった場合は、今回も同じような結果になる可能性もありますので、まずは短期間だけネット予約を試してみて、数字を見てから継続するか判断する方法もあります。
+その場合は、あまり席数を広げずにテスト的に運用していただくイメージです。`
+      }
+    ];
+
+    const neckTextEl = document.getElementById("neckText");
+    const choiceWrapEl = document.getElementById("choiceWrap");
+    const explainBoxEl = document.getElementById("explainBox");
+    const explainNeckEl = document.getElementById("explainNeck");
+    const explainPointsEl = document.getElementById("explainPoints");
+    const explainScriptEl = document.getElementById("explainScript");
+    const judgeTextEl = document.getElementById("judgeText");
+    const startBtnEl = document.getElementById("startBtn");
+    const buttonRowEl = document.getElementById("buttonRow");
+    const questionCardEl = document.getElementById("questionCard");
+    const resultBlockEl = document.getElementById("resultBlock");
+    const finalScoreTextEl = document.getElementById("finalScoreText");
+    const finalCommentEl = document.getElementById("finalComment");
+    const progressBarEl = document.getElementById("progressBar");
+
+    const modeCardEl = document.getElementById("modeCard");
+    const quizContainerEl = document.getElementById("quizContainer");
+    const answerContainerEl = document.getElementById("answerContainer");
+    const modeTestBtnEl = document.getElementById("modeTestBtn");
+    const modeAnswerBtnEl = document.getElementById("modeAnswerBtn");
+    const backFromTestBtnEl = document.getElementById("backFromTestBtn");
+    const backFromAnswerBtnEl = document.getElementById("backFromAnswerBtn");
+
+    const answerSelectEl = document.getElementById("answerSelect");
+    const ansNeckEl = document.getElementById("ansNeck");
+    const ansPointsEl = document.getElementById("ansPoints");
+    const ansScriptShortEl = document.getElementById("ansScriptShort");
+
+    const TOTAL = patterns.length;
+    let order = [];
+    let currentIndex = -1;
+    let score = 0;
+    let answered = false;
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function createOrder() {
+      order = shuffle([...Array(TOTAL).keys()]);
+    }
+
+    // 今はモードラベルを表示していないので何もしない
+    function setModeLabel(text) {}
+
+    function showModeSelect() {
+      setModeLabel("");
+      progressBarEl.style.width = "0%";
+      modeCardEl.classList.remove("hidden");
+      quizContainerEl.classList.add("hidden");
+      answerContainerEl.classList.add("hidden");
+    }
+
+    function showTestMode() {
+      setModeLabel("テスト");
+      modeCardEl.classList.add("hidden");
+      quizContainerEl.classList.remove("hidden");
+      answerContainerEl.classList.add("hidden");
+      resetTestUI();
+    }
+
+    function showAnswerMode() {
+      setModeLabel("回答集");
+      modeCardEl.classList.add("hidden");
+      quizContainerEl.classList.add("hidden");
+      answerContainerEl.classList.remove("hidden");
+      initAnswerList();
+    }
+
+    function resetTestUI() {
+      score = 0;
+      currentIndex = -1;
+      progressBarEl.style.width = "0%";
+      questionCardEl.classList.remove("hidden");
+      resultBlockEl.classList.add("hidden");
+      explainBoxEl.style.display = "none";
+      choiceWrapEl.innerHTML = "";
+      buttonRowEl.innerHTML = "";
+
+      const startBtn = document.createElement("button");
+      startBtn.className = "primary-btn";
+      startBtn.textContent = "▶ テスト開始（15問）";
+      startBtn.addEventListener("click", startGame);
+
+      const backBtn = document.createElement("button");
+      backBtn.className = "ghost-btn";
+      backBtn.textContent = "⬅ モード選択に戻る";
+      backBtn.addEventListener("click", showModeSelect);
+
+      buttonRowEl.appendChild(startBtn);
+      buttonRowEl.appendChild(backBtn);
+    }
+
+    function makeChoices(patternIdx) {
+      const p = patterns[patternIdx];
+      const choices = [
+        { script: p.scriptShort, isCorrect: true },
+        { script: p.wrong1, isCorrect: false },
+        { script: p.wrong2, isCorrect: false }
+      ];
+      return shuffle(choices);
+    }
+
+    function renderQuestion() {
+      const patternIdx = order[currentIndex];
+      const p = patterns[patternIdx];
+      answered = false;
+
+      neckTextEl.textContent = p.neck;
+      const progress = (currentIndex / TOTAL) * 100;
+      progressBarEl.style.width = `${progress}%`;
+
+      explainBoxEl.style.display = "none";
+      choiceWrapEl.innerHTML = "";
+
+      const choices = makeChoices(patternIdx);
+
+      choices.forEach((ch, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "choice-btn";
+        btn.dataset.correct = ch.isCorrect ? "1" : "0";
+
+        const label = document.createElement("span");
+        label.className = "label";
+        label.textContent = String.fromCharCode(65 + idx) + ".";
+
+        const txt = document.createElement("span");
+        txt.className = "text";
+        txt.textContent = ch.script;
+
+        btn.appendChild(label);
+        btn.appendChild(txt);
+
+        btn.addEventListener("click", () => {
+          if (answered) return;
+          answered = true;
+          handleAnswer(btn, ch.isCorrect);
+        });
+
+        choiceWrapEl.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(clickedBtn, isCorrect) {
+      const patternIdx = order[currentIndex];
+      const p = patterns[patternIdx];
+
+      if (isCorrect) score++;
+
+      const buttons = choiceWrapEl.querySelectorAll(".choice-btn");
+      buttons.forEach(btn => {
+        btn.classList.add("disabled");
+        const correct = btn.dataset.correct === "1";
+        if (correct) btn.classList.add("correct");
+      });
+      if (!isCorrect) clickedBtn.classList.add("wrong", "selected");
+
+      explainNeckEl.textContent = p.neck;
+      explainPointsEl.textContent = p.points;
+      explainScriptEl.textContent = p.scriptShort;
+
+      judgeTextEl.textContent = isCorrect
+        ? "◎ 正解です。実際の商談でも、この切り返しトークをそのまま使えます。"
+        : "△ 不正解です。下記の「切り返しポイント」と回答を声に出して読み直しておくと、次から出やすくなります。";
+
+      explainBoxEl.style.display = "block";
+
+      buttonRowEl.innerHTML = "";
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "primary-btn";
+      nextBtn.textContent = (currentIndex + 1 >= TOTAL) ? "▶ 結果を見る" : "▶ 次の問題へ";
+      nextBtn.addEventListener("click", () => {
+        if (currentIndex + 1 >= TOTAL) {
+          showResult();
+        } else {
+          currentIndex++;
+          renderQuestion();
+        }
+      });
+
+      const backBtn = document.createElement("button");
+      backBtn.className = "ghost-btn";
+      backBtn.textContent = "⬅ モード選択に戻る";
+      backBtn.addEventListener("click", showModeSelect);
+
+      buttonRowEl.appendChild(nextBtn);
+      buttonRowEl.appendChild(backBtn);
+    }
+
+    function showResult() {
+      questionCardEl.classList.add("hidden");
+      resultBlockEl.classList.remove("hidden");
+      progressBarEl.style.width = "100%";
+
+      finalScoreTextEl.textContent = `正解数：${score} / ${TOTAL} 問`;
+
+      const rate = score / TOTAL;
+      let comment = "";
+      if (rate === 1) {
+        comment = "全ネックに対して、正しい切り返しを即答できている状態です。実戦レベルMAXです。";
+      } else if (rate >= 0.7) {
+        comment = "かなり高い精度です。間違えたネックだけ明日もう一度復習すると、さらに安定します。";
+      } else if (rate >= 0.4) {
+        comment = "ベースはつかめているので、特に迷ったネックを重点的にやり直すのがおすすめです。";
+      } else {
+        comment = "まだ伸びしろたっぷりです。1日5問だけでもいいので、何度か回してフレーズに慣れていきましょう。";
+      }
+      finalCommentEl.textContent = comment;
+
+      buttonRowEl.innerHTML = "";
+      const retryBtn = document.createElement("button");
+      retryBtn.className = "primary-btn";
+      retryBtn.textContent = "⟳ もう一度（順番をシャッフル）";
+      retryBtn.addEventListener("click", startGame);
+
+      const backBtn = document.createElement("button");
+      backBtn.className = "ghost-btn";
+      backBtn.textContent = "⬅ モード選択に戻る";
+      backBtn.addEventListener("click", showModeSelect);
+
+      buttonRowEl.appendChild(retryBtn);
+      buttonRowEl.appendChild(backBtn);
+    }
+
+    function startGame() {
+      score = 0;
+      currentIndex = 0;
+      createOrder();
+      questionCardEl.classList.remove("hidden");
+      resultBlockEl.classList.add("hidden");
+      explainBoxEl.style.display = "none";
+      choiceWrapEl.innerHTML = "";
+      renderQuestion();
+    }
+
+    function initAnswerList() {
+      if (answerSelectEl.options.length === 0) {
+        patterns.forEach((p, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = `${idx + 1}. ${p.title}`;
+          answerSelectEl.appendChild(opt);
+        });
+      }
+      answerSelectEl.value = "0";
+      renderAnswerDetail(0);
+
+      answerSelectEl.addEventListener("change", () => {
+        const idx = Number(answerSelectEl.value);
+        renderAnswerDetail(idx);
+      });
+    }
+
+    function renderAnswerDetail(idx) {
+      const p = patterns[idx];
+      ansNeckEl.textContent = p.neck;
+      ansPointsEl.textContent = p.points;
+      ansScriptShortEl.textContent = p.scriptShort;
+    }
+
+    modeTestBtnEl.addEventListener("click", showTestMode);
+    modeAnswerBtnEl.addEventListener("click", showAnswerMode);
+    backFromTestBtnEl.addEventListener("click", showModeSelect);
+    backFromAnswerBtnEl.addEventListener("click", showModeSelect);
+    startBtnEl.addEventListener("click", startGame);
+
+    showModeSelect();
+  </script>
+</body>
+</html>
